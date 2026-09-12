@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="GrokChat.Application/GrokChat.Application.csproj" />
+  <Project Path="GrokChat.Desktop/GrokChat.Desktop.csproj" />
+  <Project Path="GrokChat.Infrastructure/GrokChat.Infrastructure.csproj" />
+  <Project Path="GrokChat.Tests/GrokChat.Tests.csproj" />
+</Solution>
