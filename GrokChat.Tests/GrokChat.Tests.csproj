@@ -15,6 +15,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\GrokChat.Application\GrokChat.Application.csproj" />
+    <ProjectReference Include="..\GrokChat.Infrastructure\GrokChat.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
 
