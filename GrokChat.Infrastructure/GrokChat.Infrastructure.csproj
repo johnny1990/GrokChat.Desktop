@@ -11,8 +11,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Grok\" />
-    <Folder Include="Configuration\" />
     <Folder Include="Persistence\" />
   </ItemGroup>
 
