@@ -2,10 +2,11 @@
 using GrokChat.Infrastructure.Configuration;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
+using Microsoft.Extensions.Options;
 
 namespace GrokChat.Infrastructure.Grok
 {
-    internal sealed class GrokApiClient : IGrokApiClient
+    public sealed class GrokApiClient : IGrokApiClient
     {
         private const string ChatCompletionsEndpoint = "v1/chat/completions";
 
@@ -13,12 +14,20 @@ namespace GrokChat.Infrastructure.Grok
         private readonly GrokOptions _options;
 
         public GrokApiClient(
-            HttpClient httpClient,
-            GrokOptions options)
+    HttpClient httpClient,
+    IOptions<GrokOptions> options)
         {
             _httpClient = httpClient;
-            _options = options;
+            _options = options.Value;
+
+            _httpClient.BaseAddress = new Uri(_options.BaseUrl);
+
+            _httpClient.DefaultRequestHeaders.Authorization =
+                new AuthenticationHeaderValue(
+                    "Bearer",
+                    _options.ApiKey);
         }
+
         public async Task<string> SendChatCompletionAsync(
     IReadOnlyList<ChatMessage> messages,
     CancellationToken cancellationToken = default)
