@@ -6,69 +6,173 @@ using System.Collections.ObjectModel;
 
 namespace GrokChat.Desktop.ViewModels
 {
-    public partial class ChatViewModel : ObservableObject 
+    public partial class ChatViewModel : ObservableObject
     {
-        private readonly IConversationService _conversationService; 
-        public ObservableCollection<ChatConversation> Conversations { get; } = [];
-        [ObservableProperty] 
-        private ChatConversation? selectedConversation; 
-        public ObservableCollection<ChatMessage> Messages { get; } = []; 
-        public ChatViewModel(IConversationService conversationService) 
-        {
-            _conversationService = conversationService; 
-            foreach (var conversation in _conversationService.GetConversations()) 
-            { 
-                Conversations.Add(conversation);
-            } 
+        private readonly IConversationService _conversationService;
+        private readonly IAiChatService _aiChatService;
 
-            if (Conversations.Count == 0) 
-            { 
-                CreateConversation(); 
-            } 
-            else 
-            { 
-                SelectedConversation = Conversations[0]; 
-            } 
-        } 
-        
-        partial void OnSelectedConversationChanged(ChatConversation? value) 
-        { 
-            Messages.Clear(); 
-            if (value is null) 
-            { 
-                return;
-            } 
-            foreach (var message in value.Messages) 
-            { 
-                Messages.Add(message); 
-            } 
-        } 
-        
-        [RelayCommand] 
-        private void CreateConversation() 
+        public ObservableCollection<ChatConversation> Conversations { get; } = [];
+
+        public ObservableCollection<ChatMessage> Messages { get; } = [];
+
+        [ObservableProperty]
+        private ChatConversation? selectedConversation;
+
+        [ObservableProperty]
+        private string messageInput = string.Empty;
+
+        [ObservableProperty]
+        private bool isSending;
+
+        [ObservableProperty]
+        private string? errorMessage;
+
+        public ChatViewModel(
+            IConversationService conversationService,
+            IAiChatService aiChatService)
         {
-            var conversation = _conversationService.CreateConversation(); 
-            Conversations.Add(conversation); 
-            SelectedConversation = conversation; 
-        } 
-        
-        [RelayCommand] 
-        private void DeleteConversation(ChatConversation? conversation) 
-        { 
-            if (conversation is null) 
-            { 
-                return; 
+            _conversationService = conversationService;
+            _aiChatService = aiChatService;
+
+            foreach (var conversation in _conversationService.GetConversations())
+            {
+                Conversations.Add(conversation);
             }
-            _conversationService.DeleteConversation(conversation.Id); 
+
+            if (Conversations.Count == 0)
+            {
+                CreateConversation();
+            }
+            else
+            {
+                SelectedConversation = Conversations[0];
+            }
+        }
+
+        partial void OnSelectedConversationChanged(ChatConversation? value)
+        {
+            SendMessageCommand.NotifyCanExecuteChanged();
+
+            Messages.Clear();
+            ErrorMessage = null;
+
+            if (value is null)
+            {
+                return;
+            }
+
+            foreach (var message in value.Messages)
+            {
+                Messages.Add(message);
+            }
+        }
+
+        [RelayCommand]
+        private void CreateConversation()
+        {
+            var conversation = _conversationService.CreateConversation();
+
+            Conversations.Add(conversation);
+            SelectedConversation = conversation;
+        }
+
+        [RelayCommand]
+        private void DeleteConversation(ChatConversation? conversation)
+        {
+            if (conversation is null)
+            {
+                return;
+            }
+
+            _conversationService.DeleteConversation(conversation.Id);
             Conversations.Remove(conversation);
-            if (SelectedConversation?.Id == conversation.Id) 
-            { 
-                SelectedConversation = Conversations.FirstOrDefault(); 
+
+            if (SelectedConversation?.Id == conversation.Id)
+            {
+                SelectedConversation = Conversations.FirstOrDefault();
+
                 if (SelectedConversation is null)
-                { 
-                    CreateConversation(); 
-                } 
-            } 
-        } 
+                {
+                    CreateConversation();
+                }
+            }
+        }
+
+        private bool CanSendMessage()
+        {
+            return !IsSending
+                && SelectedConversation is not null
+                && !string.IsNullOrWhiteSpace(MessageInput);
+        }
+
+        partial void OnMessageInputChanged(string value)
+        {
+            SendMessageCommand.NotifyCanExecuteChanged();
+        }
+
+        partial void OnIsSendingChanged(bool value)
+        {
+            SendMessageCommand.NotifyCanExecuteChanged();
+        }
+
+        [RelayCommand(CanExecute = nameof(CanSendMessage))]
+        private async Task SendMessageAsync()
+        {
+            var conversation = SelectedConversation;
+
+            if (conversation is null)
+            {
+                return;
+            }
+
+            var content = MessageInput.Trim();
+
+            if (content.Length == 0)
+            {
+                return;
+            }
+
+            ErrorMessage = null;
+
+            var userMessage = new ChatMessage
+            {
+                Role = "user",
+                Content = content
+            };
+
+            _conversationService.AddMessage(conversation.Id, userMessage);
+            Messages.Add(userMessage);
+
+            MessageInput = string.Empty;
+            IsSending = true;
+
+            try
+            {
+                var response = await _aiChatService.SendMessageAsync(
+                    conversation.Messages);
+
+                var assistantMessage = new ChatMessage
+                {
+                    Role = "assistant",
+                    Content = response
+                };
+
+                _conversationService.AddMessage(
+                    conversation.Id,
+                    assistantMessage);
+
+                Messages.Add(assistantMessage);
+            }
+            catch (Exception ex)
+            {
+                ErrorMessage = string.IsNullOrWhiteSpace(ex.Message)
+                    ? "Nu am putut primi un raspuns de la Grok."
+                    : $"Eroare la comunicarea cu Grok: {ex.Message}";
+            }
+            finally
+            {
+                IsSending = false;
+            }
+        }
     }
 }

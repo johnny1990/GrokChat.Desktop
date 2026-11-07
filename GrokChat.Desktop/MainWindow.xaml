@@ -60,27 +60,62 @@
                            Foreground="#202938"
                            Margin="0,0,0,16" />
 
-                <ListBox Grid.Row="1" ItemsSource="{Binding Messages}" BorderThickness="0" Background="Transparent" HorizontalContentAlignment="Stretch" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                <ListBox Grid.Row="1"
+                         ItemsSource="{Binding Messages}"
+                         BorderThickness="0"
+                         Background="Transparent"
+                         HorizontalContentAlignment="Stretch"
+                         ScrollViewer.VerticalScrollBarVisibility="Auto">
+
                     <ListBox.ItemTemplate>
                         <DataTemplate>
-                            <Border Background="#F4F6FA" CornerRadius="8" Padding="12" Margin="0,4,0,4">
+                            <Border Background="#F4F6FA"
+                                    CornerRadius="8"
+                                    Padding="12"
+                                    Margin="0,4,0,4">
+
                                 <StackPanel>
-                                    <TextBlock Text="{Binding Role}" FontSize="11" FontWeight="SemiBold" Foreground="#667085" Margin="0,0,0,4" />
-                                    <TextBlock Text="{Binding Content}" FontSize="14" Foreground="#202938" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Role}"
+                                               FontSize="11"
+                                               FontWeight="SemiBold"
+                                               Foreground="#667085"
+                                               Margin="0,0,0,4" />
+
+                                    <TextBlock Text="{Binding Content}"
+                                               FontSize="14"
+                                               Foreground="#202938"
+                                               TextWrapping="Wrap" />
                                 </StackPanel>
                             </Border>
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
 
-                <TextBlock Grid.Row="2"
-                           Text="Conversation UI — message sending comes next."
-                           Foreground="#98A2B3"
-                           FontSize="12"
-                           HorizontalAlignment="Center"
-                           Margin="0,12,0,0" />
+                <StackPanel Grid.Row="2"
+                            Margin="0,12,0,0">
+
+                    <TextBlock Text="{Binding ErrorMessage}"
+                               Foreground="Firebrick"
+                               TextWrapping="Wrap"
+                               Margin="0,0,0,8" />
+
+                    <DockPanel LastChildFill="True">
+                        <Button Content="Send"
+                                Command="{Binding SendMessageCommand}"
+                                DockPanel.Dock="Right"
+                                Padding="18,8"
+                                Margin="8,0,0,0" />
+
+                        <TextBox Text="{Binding MessageInput, UpdateSourceTrigger=PropertyChanged}"
+                                 MinHeight="40"
+                                 MaxHeight="100"
+                                 Padding="10"
+                                 AcceptsReturn="True"
+                                 TextWrapping="Wrap"
+                                 VerticalScrollBarVisibility="Auto" />
+                    </DockPanel>
+                </StackPanel>
             </Grid>
         </Border>
     </Grid>
 </Window>
-
