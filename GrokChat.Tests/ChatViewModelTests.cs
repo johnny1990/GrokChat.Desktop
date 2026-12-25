@@ -2,9 +2,6 @@
 using GrokChat.Application.Models;
 using GrokChat.Application.Services;
 using GrokChat.Desktop.ViewModels;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace GrokChat.Tests
 {
@@ -13,7 +10,6 @@ namespace GrokChat.Tests
         [Fact]
         public async Task SendMessageAsync_ShouldAddUserAndAssistantMessages()
         {
-            // Arrange
             var conversationService = new ConversationService();
             var aiChatService = new FakeAiChatService("Hello from Grok!");
 
@@ -21,17 +17,14 @@ namespace GrokChat.Tests
                 conversationService,
                 aiChatService);
 
+            viewModel.CreateConversationCommand.Execute(null);
             viewModel.MessageInput = "Hello, Grok!";
 
-            // Act
             await viewModel.SendMessageCommand.ExecuteAsync(null);
 
-            // Assert
             Assert.Equal(2, viewModel.Messages.Count);
-
             Assert.Equal("user", viewModel.Messages[0].Role);
             Assert.Equal("Hello, Grok!", viewModel.Messages[0].Content);
-
             Assert.Equal("assistant", viewModel.Messages[1].Role);
             Assert.Equal("Hello from Grok!", viewModel.Messages[1].Content);
         }
@@ -39,7 +32,6 @@ namespace GrokChat.Tests
         [Fact]
         public async Task SendMessageAsync_ShouldClearInputAfterSending()
         {
-            // Arrange
             var conversationService = new ConversationService();
             var aiChatService = new FakeAiChatService("Test response");
 
@@ -47,39 +39,142 @@ namespace GrokChat.Tests
                 conversationService,
                 aiChatService);
 
+            viewModel.CreateConversationCommand.Execute(null);
             viewModel.MessageInput = "Test message";
 
-            // Act
             await viewModel.SendMessageCommand.ExecuteAsync(null);
 
-            // Assert
             Assert.Empty(viewModel.MessageInput);
         }
 
         [Fact]
         public async Task SendMessageAsync_ShouldDisplayErrorWhenAiServiceFails()
         {
-            // Arrange
             var conversationService = new ConversationService();
-            var aiChatService = new FakeAiChatService(
-                shouldFail: true);
+            var aiChatService = new FakeAiChatService(shouldFail: true);
 
             var viewModel = new ChatViewModel(
                 conversationService,
                 aiChatService);
 
+            viewModel.CreateConversationCommand.Execute(null);
             viewModel.MessageInput = "Hello, Grok!";
 
-            // Act
             await viewModel.SendMessageCommand.ExecuteAsync(null);
 
-            // Assert
             Assert.NotNull(viewModel.ErrorMessage);
             Assert.Contains("simulated failure", viewModel.ErrorMessage);
-
-            // The user's message remains in the conversation.
             Assert.Single(viewModel.Messages);
             Assert.Equal("user", viewModel.Messages[0].Role);
+        }
+
+        [Fact]
+        public async Task SendMessageAsync_ShouldSetConversationTitleFromFirstMessage()
+        {
+            var conversationService = new ConversationService();
+            var aiChatService = new FakeAiChatService();
+
+            var viewModel = new ChatViewModel(
+                conversationService,
+                aiChatService);
+
+            viewModel.CreateConversationCommand.Execute(null);
+
+            var conversation = viewModel.SelectedConversation!;
+
+            viewModel.MessageInput = "How does dependency injection work?";
+
+            await viewModel.SendMessageCommand.ExecuteAsync(null);
+
+            Assert.Equal(
+                "How does dependency injection work?",
+                conversation.Title);
+        }
+
+        [Fact]
+        public async Task SendMessageAsync_ShouldNotChangeTitleAfterFirstMessage()
+        {
+            var conversationService = new ConversationService();
+            var aiChatService = new FakeAiChatService();
+
+            var viewModel = new ChatViewModel(
+                conversationService,
+                aiChatService);
+
+            viewModel.CreateConversationCommand.Execute(null);
+
+            var conversation = viewModel.SelectedConversation!;
+
+            viewModel.MessageInput = "First message";
+
+            await viewModel.SendMessageCommand.ExecuteAsync(null);
+
+            var originalTitle = conversation.Title;
+
+            viewModel.MessageInput = "This is the second message";
+
+            await viewModel.SendMessageCommand.ExecuteAsync(null);
+
+            Assert.Equal("First message", originalTitle);
+            Assert.Equal(originalTitle, conversation.Title);
+        }
+
+        [Fact]
+        public void Constructor_ShouldNotCreateConversationWhenListIsEmpty()
+        {
+            var conversationService = new ConversationService();
+            var aiChatService = new FakeAiChatService();
+
+            var viewModel = new ChatViewModel(
+                conversationService,
+                aiChatService);
+
+            Assert.Empty(viewModel.Conversations);
+            Assert.Null(viewModel.SelectedConversation);
+            Assert.Empty(viewModel.Messages);
+        }
+
+        [Fact]
+        public void DeleteConversation_ShouldAllowDeletingLastConversation()
+        {
+            var conversationService = new ConversationService();
+            var aiChatService = new FakeAiChatService();
+
+            var viewModel = new ChatViewModel(
+                conversationService,
+                aiChatService);
+
+            viewModel.CreateConversationCommand.Execute(null);
+
+            var conversation = viewModel.SelectedConversation!;
+
+            viewModel.DeleteConversationCommand.Execute(conversation);
+
+            Assert.Empty(viewModel.Conversations);
+            Assert.Null(viewModel.SelectedConversation);
+            Assert.Empty(viewModel.Messages);
+        }
+
+        [Fact]
+        public void DeleteConversation_ShouldSelectAnotherConversationWhenSelectedIsDeleted()
+        {
+            var conversationService = new ConversationService();
+            var aiChatService = new FakeAiChatService();
+
+            var viewModel = new ChatViewModel(
+                conversationService,
+                aiChatService);
+
+            viewModel.CreateConversationCommand.Execute(null);
+            var firstConversation = viewModel.SelectedConversation!;
+
+            viewModel.CreateConversationCommand.Execute(null);
+            var secondConversation = viewModel.SelectedConversation!;
+
+            viewModel.DeleteConversationCommand.Execute(secondConversation);
+
+            Assert.Single(viewModel.Conversations);
+            Assert.Equal(firstConversation.Id, viewModel.SelectedConversation?.Id);
         }
 
         private sealed class FakeAiChatService : IAiChatService

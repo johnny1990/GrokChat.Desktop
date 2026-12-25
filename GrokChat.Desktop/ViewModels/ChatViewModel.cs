@@ -39,11 +39,8 @@ namespace GrokChat.Desktop.ViewModels
                 Conversations.Add(conversation);
             }
 
-            if (Conversations.Count == 0)
-            {
-                CreateConversation();
-            }
-            else
+            // Select the first conversation only if one already exists.
+            if (Conversations.Count > 0)
             {
                 SelectedConversation = Conversations[0];
             }
@@ -84,17 +81,22 @@ namespace GrokChat.Desktop.ViewModels
                 return;
             }
 
+            var wasSelected = SelectedConversation?.Id == conversation.Id;
+
             _conversationService.DeleteConversation(conversation.Id);
             Conversations.Remove(conversation);
 
-            if (SelectedConversation?.Id == conversation.Id)
+            // Allow the conversation list to remain empty.
+            if (Conversations.Count == 0)
             {
-                SelectedConversation = Conversations.FirstOrDefault();
+                SelectedConversation = null;
+                return;
+            }
 
-                if (SelectedConversation is null)
-                {
-                    CreateConversation();
-                }
+            // Select another conversation if the active one was deleted.
+            if (wasSelected || SelectedConversation is null)
+            {
+                SelectedConversation = Conversations[0];
             }
         }
 
@@ -142,6 +144,16 @@ namespace GrokChat.Desktop.ViewModels
 
             _conversationService.AddMessage(conversation.Id, userMessage);
             Messages.Add(userMessage);
+
+            // Generate the conversation title from the first user message.
+            if (conversation.Title == "New conversation")
+            {
+                const int maxTitleLength = 40;
+
+                conversation.Title = content.Length <= maxTitleLength
+                    ? content
+                    : $"{content[..maxTitleLength].TrimEnd()}...";
+            }
 
             MessageInput = string.Empty;
             IsSending = true;
