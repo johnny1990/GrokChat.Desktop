@@ -153,6 +153,10 @@ namespace GrokChat.Desktop.ViewModels
                 conversation.Title = content.Length <= maxTitleLength
                     ? content
                     : $"{content[..maxTitleLength].TrimEnd()}...";
+
+                conversation.UpdatedAt = DateTimeOffset.UtcNow;
+
+                _conversationService.UpdateConversation(conversation);
             }
 
             MessageInput = string.Empty;

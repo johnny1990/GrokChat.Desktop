@@ -38,6 +38,21 @@ namespace GrokChat.Application.Services
             conversation.UpdatedAt = DateTimeOffset.UtcNow;
         }
 
+        public void UpdateConversation(ChatConversation conversation)
+        {
+            var existingConversation = _conversations.FirstOrDefault(
+                item => item.Id == conversation.Id);
+
+            if (existingConversation is null)
+            {
+                throw new InvalidOperationException(
+                    $"Conversation '{conversation.Id}' was not found.");
+            }
+
+            existingConversation.Title = conversation.Title;
+            existingConversation.UpdatedAt = conversation.UpdatedAt;
+        }
+
         public void DeleteConversation(Guid conversationId)
         {
             var conversation = _conversations.FirstOrDefault(

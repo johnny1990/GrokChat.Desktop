@@ -12,6 +12,8 @@ namespace GrokChat.Application.Interfaces
             Guid conversationId,
             ChatMessage message);
 
+        void UpdateConversation(ChatConversation conversation);
+
         void DeleteConversation(Guid conversationId);
     }
 }
