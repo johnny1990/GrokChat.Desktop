@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using System.IO;
+using GrokChat.Infrastructure.Ollama;
 
 namespace GrokChat.Desktop.Configuration
 {
@@ -41,7 +42,8 @@ namespace GrokChat.Desktop.Configuration
 
             services.AddHttpClient<IGrokApiClient, GrokApiClient>();
 
-            services.AddTransient<IAiChatService, GrokAiChatService>();
+            //services.AddTransient<IAiChatService, GrokAiChatService>();
+            services.AddHttpClient<IAiChatService, OllamaAiChatService>();
 
             services.AddTransient<ChatViewModel>();
 

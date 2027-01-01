@@ -164,8 +164,9 @@ namespace GrokChat.Desktop.ViewModels
 
             try
             {
+                // Send the current UI message history to the AI service.
                 var response = await _aiChatService.SendMessageAsync(
-                    conversation.Messages);
+                    Messages.ToList());
 
                 var assistantMessage = new ChatMessage
                 {

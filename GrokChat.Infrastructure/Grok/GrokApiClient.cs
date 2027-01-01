@@ -8,7 +8,7 @@ namespace GrokChat.Infrastructure.Grok
 {
     public sealed class GrokApiClient : IGrokApiClient
     {
-        private const string ChatCompletionsEndpoint = "v1/chat/completions";
+        private const string ChatCompletionsEndpoint = "chat/completions";
 
         private readonly HttpClient _httpClient;
         private readonly GrokOptions _options;
@@ -52,7 +52,15 @@ namespace GrokChat.Infrastructure.Grok
                 request,
                 cancellationToken);
 
-            response.EnsureSuccessStatusCode();
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorContent = await response.Content.ReadAsStringAsync(
+                    cancellationToken);
+
+                throw new HttpRequestException(
+                    $"Grok API returned {(int)response.StatusCode} " +
+                    $"({response.ReasonPhrase}). Details: {errorContent}");
+            }
 
             var result = await response.Content.ReadFromJsonAsync<GrokChatResponse>(
                 cancellationToken);
